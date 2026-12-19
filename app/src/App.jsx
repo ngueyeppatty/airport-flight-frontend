@@ -3,11 +3,13 @@ import { BarChart3, Bell, History, Settings as SettingsIcon } from "lucide-react
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardLayout from "./components/DashboardLayout";
+
 import ComingSoon from "./components/ComingSoon";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
+
 
 import Dashboard from "./pages/Dashboard";
 import Airports from "./pages/Airports";
@@ -18,6 +20,7 @@ import Aircraft from "./pages/Aircraft";
 import Reports from "./pages/Reports";
 import ActivityLogs from "./pages/ActivityLogs";
 import Settings from "./pages/Settings";
+import RoleBasedDashboard from "./components/RoleBasedDashboard";
 import AirportAdminDashboard from "./pages/AirportAdminDashboard";
 
 export default function App() {
@@ -39,14 +42,7 @@ export default function App() {
          <Route path="/reports" element={<Reports />} />
           <Route path="/activity-logs" element={<ActivityLogs />} />
            <Route path="/settings" element={<Settings />} />
-        <Route path="/dashboard" element={
-    user?.role === "airport_admin" ? (
-      <AirportAdminDashboard />
-    ) : (
-      <Dashboard />
-    )
-  }
-/>
+         <Route path="/dashboard" element={<RoleBasedDashboard />} />
         {/* Pages without content yet */}
         
       </Route>

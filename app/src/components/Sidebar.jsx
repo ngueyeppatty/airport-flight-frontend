@@ -1,11 +1,10 @@
 import { NavLink } from "react-router-dom";
 import {
-  LayoutDashboard, PlaneTakeoff, Plane, Building2, CalendarDays, Users,
-  BarChart3, Bell, History, Settings, LogOut, Radar,
+  LayoutDashboard, PlaneTakeoff, Plane, Building2, CalendarDays,
+  Users, BarChart3, Bell, History, Settings, LogOut, Radar,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-// The sidebar menu is a LIST. To add a page later, just add one line here.
 export const menu = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/airports", label: "Airports", icon: PlaneTakeoff },
@@ -24,9 +23,7 @@ export default function Sidebar({ open, onClose }) {
 
   return (
     <>
-      {/* dark cover on mobile when menu is open */}
       {open && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={onClose} />}
-
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-gradient-to-b from-navy-900 to-navy-800 text-white transition-transform lg:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
@@ -52,7 +49,8 @@ export default function Sidebar({ open, onClose }) {
                 }`
               }
             >
-              <Icon size={20} /> {label}
+              <Icon size={20} />
+              {label}
             </NavLink>
           ))}
         </nav>
@@ -67,7 +65,10 @@ export default function Sidebar({ open, onClose }) {
               <p className="truncate text-xs text-blue-200">{user?.email}</p>
             </div>
           </div>
-          <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-blue-100 hover:bg-white/10">
+          <button
+            onClick={logout}
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-sm text-blue-100 hover:bg-white/10"
+          >
             <LogOut size={20} /> Logout
           </button>
         </div>

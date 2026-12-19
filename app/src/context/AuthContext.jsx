@@ -1,56 +1,41 @@
 import { createContext, useContext, useState } from "react";
-import api from "../api";
 
 const AuthContext = createContext(null);
+
+const SUPER_ADMIN = {
+  email: "superadmin@skyvista.com",
+  password: "Admin123!",
+  name: "Super Admin",
+  role: "super_admin",
+};
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem("skyvista_user");
     return saved ? JSON.parse(saved) : null;
   });
-  const [loading, setLoading] = useState(false);
 
-  const login = async (email, password) => {
-    setLoading(true);
-    try {
-      const response = await api.post("/auth/login", { email, password });
-      const { token, ...userData } = response.data;
-      
-      localStorage.setItem("skyvista_token", token);
-      localStorage.setItem("skyvista_user", JSON.stringify(userData));
-      
-      setUser(userData);
+  const login = (email, password) => {
+    if (email === SUPER_ADMIN.email && password === SUPER_ADMIN.password) {
+      const loggedIn = {
+        name: SUPER_ADMIN.name,
+        email: SUPER_ADMIN.email,
+        role: SUPER_ADMIN.role,
+      };
+      setUser(loggedIn);
+      localStorage.setItem("skyvista_user", JSON.stringify(loggedIn));
       return { ok: true };
-    } catch (error) {
-      const message =
-        error.response?.data?.message || "Invalid email or password";
-      return { ok: false, message };
-    } finally {
-      setLoading(false);
     }
-  };
-
-  const register = async (name, email, password) => {
-    setLoading(true);
-    try {
-      await api.post("/auth/register", { name, email, password });
-      return { ok: true };
-    } catch (error) {
-      const message = error.response?.data?.message || "Registration failed";
-      return { ok: false, message };
-    } finally {
-      setLoading(false);
-    }
+    return { ok: false, message: "Invalid email or password" };
   };
 
   const logout = () => {
     setUser(null);
-    localStorage.removeItem("skyvista_token");
     localStorage.removeItem("skyvista_user");
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

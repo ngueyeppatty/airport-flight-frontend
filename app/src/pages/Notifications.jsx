@@ -1,71 +1,59 @@
 import { useEffect, useState } from "react";
-import {
-  Bell,
-  Check,
-  Trash2,
-  CheckCheck,
-  Info,
-  AlertCircle,
-  AlertTriangle,
-  CheckCircle2,
-} from "lucide-react";
+import { Bell, Check, Trash2, Plane, AlertCircle, User, Settings, Info } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import api from "../api";
 
-const typeIcons = {
-  info: Info,
-  warning: AlertTriangle,
-  error: AlertCircle,
-  success: CheckCircle2,
+const typeIcon = {
+  flight: Plane,
+  system: Settings,
+  user: User,
+  airport: Info,
 };
 
-const typeColors = {
-  info: "bg-blue-50 text-blue-600 border-blue-200",
-  warning: "bg-orange-50 text-orange-600 border-orange-200",
-  error: "bg-red-50 text-red-600 border-red-200",
-  success: "bg-green-50 text-green-600 border-green-200",
+const typeColor = {
+  flight: "bg-blue-50 text-blue-600",
+  system: "bg-purple-50 text-purple-600",
+  user: "bg-green-50 text-green-600",
+  airport: "bg-orange-50 text-orange-600",
 };
 
 export default function Notifications() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState("all"); // all, unread, read
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        const { data } = await api.get("/notifications");
+        setNotifications(Array.isArray(data) ? data : data.data || []);
+      } catch (err) {
+        console.error("Failed to fetch notifications:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
     fetchNotifications();
-  }, [filter]);
+  }, []);
 
-  const fetchNotifications = async () => {
-    setLoading(true);
-    try {
-      const params = { limit: 50 };
-      if (filter === "unread") params.read = "false";
-      if (filter === "read") params.read = "true";
-
-      const res = await api.get("/notifications", { params });
-      setNotifications(res.data.data);
-    } catch (error) {
-      console.error("Failed to fetch notifications:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const unreadCount = notifications.filter((n) => !n.read).length;
+  const filtered = filter === "all" ? notifications : notifications.filter((n) => n.type === filter);
 
   const markAsRead = async (id) => {
     try {
       await api.patch(`/notifications/${id}/read`);
-      fetchNotifications();
-    } catch (error) {
-      console.error("Failed to mark as read:", error);
+      setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, read: true } : n)));
+    } catch (err) {
+      console.error("Failed to mark as read:", err);
     }
   };
 
   const markAllAsRead = async () => {
     try {
       await api.patch("/notifications/read-all");
-      fetchNotifications();
-    } catch (error) {
-      console.error("Failed to mark all as read:", error);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch (err) {
+      console.error("Failed to mark all as read:", err);
     }
   };
 
@@ -73,148 +61,153 @@ export default function Notifications() {
     if (!confirm("Delete this notification?")) return;
     try {
       await api.delete(`/notifications/${id}`);
-      fetchNotifications();
-    } catch (error) {
-      console.error("Failed to delete notification:", error);
+      setNotifications((prev) => prev.filter((n) => n._id !== id));
+    } catch (err) {
+      console.error("Failed to delete notification:", err);
     }
   };
 
-  const formatTime = (date) => {
-    const now = new Date();
-    const notifDate = new Date(date);
-    const diffMs = now - notifDate;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return "Just now";
-    if (diffMins < 60) return `${diffMins} min ago`;
-    if (diffHours < 24) return `${diffHours} hours ago`;
-    if (diffDays < 7) return `${diffDays} days ago`;
-    return notifDate.toLocaleDateString();
-  };
-
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        <div className="animate-pulse">Loading notifications...</div>
-      </div>
-    );
-  }
-
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         icon={Bell}
         title="Notifications"
-        subtitle="Stay updated with the latest activities and alerts."
+        subtitle="Stay updated with the latest activities"
         action={
-          notifications.length > 0 && (
-            <button
-              onClick={markAllAsRead}
-              className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <CheckCheck size={18} /> Mark All as Read
-            </button>
-          )
+          <button
+            onClick={markAllAsRead}
+            disabled={unreadCount === 0}
+            className="flex items-center gap-2 rounded-lg border border-blue-300 px-4 py-2 text-sm font-semibold text-blue-700 disabled:opacity-50"
+          >
+            <Check size={16} /> Mark all as read
+          </button>
         }
       />
 
-      {/* Filter Tabs */}
-      <div className="mb-4 flex gap-2 rounded-2xl border border-slate-100 bg-white p-2 shadow-sm">
-        <button
-          onClick={() => setFilter("all")}
-          className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
-            filter === "all"
-              ? "bg-blue-600 text-white"
-              : "text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          All
-        </button>
-        <button
-          onClick={() => setFilter("unread")}
-          className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
-            filter === "unread"
-              ? "bg-blue-600 text-white"
-              : "text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          Unread
-        </button>
-        <button
-          onClick={() => setFilter("read")}
-          className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition ${
-            filter === "read"
-              ? "bg-blue-600 text-white"
-              : "text-slate-600 hover:bg-slate-50"
-          }`}
-        >
-          Read
-        </button>
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+              <Bell size={24} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{notifications.length}</p>
+              <p className="text-sm text-slate-500">Total</p>
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+              <AlertCircle size={24} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{unreadCount}</p>
+              <p className="text-sm text-slate-500">Unread</p>
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-50 text-green-600">
+              <Plane size={24} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{notifications.filter((n) => n.type === "flight").length}</p>
+              <p className="text-sm text-slate-500">Flight Updates</p>
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-purple-50 text-purple-600">
+              <Settings size={24} />
+            </div>
+            <div>
+              <p className="text-2xl font-bold text-slate-900">{notifications.filter((n) => n.type === "system").length}</p>
+              <p className="text-sm text-slate-500">System</p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Notifications List */}
-      <div className="space-y-3">
-        {notifications.map((notif) => {
-          const Icon = typeIcons[notif.type] || Info;
-          const colorClass = typeColors[notif.type] || typeColors.info;
+      {/* Filters */}
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+        {["all", "flight", "system", "user", "airport"].map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold capitalize transition ${
+              filter === f ? "bg-blue-600 text-white" : "bg-slate-50 text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {f} {f === "all" && `(${notifications.length})`}
+          </button>
+        ))}
+      </div>
 
-          return (
-            <div
-              key={notif._id}
-              className={`rounded-2xl border-2 p-5 transition ${
-                notif.read ? "border-slate-100 bg-white" : `${colorClass} bg-opacity-50`
-              }`}
-            >
-              <div className="flex items-start gap-4">
-                <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-full ${colorClass}`}
-                >
-                  <Icon size={20} />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="font-semibold text-slate-900">
-                        {notif.title}
-                      </h3>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {notif.message}
-                      </p>
-                      <p className="mt-2 text-xs text-slate-400">
-                        {formatTime(notif.createdAt)}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      {!notif.read && (
+      {/* Notifications list */}
+      <div className="space-y-3">
+        {loading ? (
+          <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center text-slate-400">
+            Loading notifications...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
+            <Bell size={48} className="mx-auto mb-3 text-slate-300" />
+            <p className="text-lg font-semibold text-slate-600">No notifications</p>
+            <p className="text-sm text-slate-400">You're all caught up!</p>
+          </div>
+        ) : (
+          filtered.map((n) => {
+            const Icon = typeIcon[n.type] || Bell;
+            const timeStr = n.createdAt ? new Date(n.createdAt).toLocaleString() : (n.time || "Recently");
+            return (
+              <div
+                key={n._id}
+                className={`rounded-2xl border bg-white p-5 shadow-sm transition ${
+                  n.read ? "border-slate-100" : "border-blue-200 bg-blue-50/30"
+                }`}
+              >
+                <div className="flex gap-4">
+                  <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${typeColor[n.type]}`}>
+                    <Icon size={24} />
+                  </div>
+                  <div className="flex-1">
+                    <div className="mb-1 flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className={`font-semibold ${n.read ? "text-slate-700" : "text-slate-900"}`}>
+                          {n.title}
+                          {!n.read && <span className="ml-2 inline-block h-2 w-2 rounded-full bg-blue-600" />}
+                        </h3>
+                        <p className="text-sm text-slate-600">{n.message}</p>
+                      </div>
+                      <div className="flex shrink-0 gap-2">
+                        {!n.read && (
+                          <button
+                            onClick={() => markAsRead(n._id)}
+                            className="rounded-lg bg-blue-50 p-2 text-blue-600 hover:bg-blue-100"
+                            title="Mark as read"
+                          >
+                            <Check size={16} />
+                          </button>
+                        )}
                         <button
-                          onClick={() => markAsRead(notif._id)}
-                          className="rounded-lg bg-blue-50 p-2 text-blue-600 hover:bg-blue-100"
-                          title="Mark as read"
+                          onClick={() => deleteNotification(n._id)}
+                          className="rounded-lg bg-red-50 p-2 text-red-600 hover:bg-red-100"
+                          title="Delete"
                         >
-                          <Check size={16} />
+                          <Trash2 size={16} />
                         </button>
-                      )}
-                      <button
-                        onClick={() => deleteNotification(notif._id)}
-                        className="rounded-lg bg-red-50 p-2 text-red-600 hover:bg-red-100"
-                        title="Delete"
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                      </div>
                     </div>
+                    <p className="text-xs text-slate-400">{timeStr}</p>
                   </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
-        {notifications.length === 0 && (
-          <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white py-16 text-center text-slate-400">
-            <Bell size={48} className="mx-auto mb-3 opacity-30" />
-            <p>No notifications found</p>
-          </div>
+            );
+          })
         )}
       </div>
     </div>
