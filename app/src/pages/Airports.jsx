@@ -1,3 +1,4 @@
+import ViewModal from "../components/ViewModal";
 import { useEffect, useMemo, useState } from "react";
 import {
   PlaneTakeoff,
@@ -36,6 +37,10 @@ export default function Airports() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
+  const [viewOpen, setViewOpen] = useState(false);
+const [viewData, setViewData] = useState(null);
+const [editOpen, setEditOpen] = useState(false);
+const [editData, setEditData] = useState(null);
 
   // Fetch airports from backend
   useEffect(() => {
@@ -65,6 +70,48 @@ export default function Airports() {
       }),
     [list, search, status]
   );
+
+const view = (airport) => {
+  setViewData(airport);
+  setViewOpen(true);
+};
+
+const edit = (airport) => {
+  setEditData(airport);
+  setForm({
+    name: airport.name,
+    code: airport.code,
+    city: airport.city,
+    country: airport.country,
+    terminals: airport.terminals,
+    status: airport.status,
+  });
+  setEditOpen(true);
+};
+
+const update = async () => {
+  if (!form.name || !form.code) {
+    return alert("Name and code are required");
+  }
+
+  setSaving(true);
+  try {
+    await api.put(`/airports/${editData._id}`, {
+      ...form,
+      terminals: Number(form.terminals),
+    });
+    await fetchAirports();
+    setForm(emptyForm);
+    setEditOpen(false);
+    setEditData(null);
+    alert("Airport updated successfully!");
+  } catch (error) {
+    alert(error.response?.data?.message || "Failed to update airport");
+  } finally {
+    setSaving(false);
+  }
+};
+
 
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -208,22 +255,31 @@ export default function Airports() {
                 <td className="px-4 py-3">
                   <StatusBadge status={a.status === "active" ? "Active" : "Inactive"} />
                 </td>
-                <td className="px-4 py-3">
-                  <div className="flex gap-2">
-                    <button className="rounded-lg bg-blue-50 p-2 text-blue-600">
-                      <Eye size={16} />
-                    </button>
-                    <button className="rounded-lg bg-blue-50 p-2 text-blue-600">
-                      <Pencil size={16} />
-                    </button>
-                    <button
-                      onClick={() => remove(a._id)}
-                      className="rounded-lg bg-red-50 p-2 text-red-600"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                </td>
+               <td className="px-4 py-3">
+  <div className="flex gap-2">
+    <button
+      onClick={() => view(a)}
+      className="rounded-lg bg-blue-50 p-2 text-blue-600 hover:bg-blue-100"
+      title="View"
+    >
+      <Eye size={16} />
+    </button>
+    <button
+      onClick={() => edit(a)}
+      className="rounded-lg bg-blue-50 p-2 text-blue-600 hover:bg-blue-100"
+      title="Edit"
+    >
+      <Pencil size={16} />
+    </button>
+    <button
+      onClick={() => remove(a._id)}
+      className="rounded-lg bg-red-50 p-2 text-red-600 hover:bg-red-100"
+      title="Delete"
+    >
+      <Trash2 size={16} />
+    </button>
+  </div>
+</td>
               </tr>
             ))}
             {filtered.length === 0 && (
@@ -236,76 +292,116 @@ export default function Airports() {
           </tbody>
         </table>
       </div>
+      <ViewModal
+  open={viewOpen}
+  onClose={() => setViewOpen(false)}
+  title="Airport Details"
+>
+  {viewData && (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <p className="text-sm text-slate-500">Airport Name</p>
+          <p className="font-semibold">{viewData.name}</p>
+        </div>
+        <div>
+          <p className="text-sm text-slate-500">Code</p>
+          <p className="font-semibold">{viewData.code}</p>
+        </div>
+        <div>
+          <p className="text-sm text-slate-500">City</p>
+          <p className="font-semibold">{viewData.city}</p>
+        </div>
+        <div>
+          <p className="text-sm text-slate-500">Country</p>
+          <p className="font-semibold">{viewData.country}</p>
+        </div>
+        <div>
+          <p className="text-sm text-slate-500">Terminals</p>
+          <p className="font-semibold">{viewData.terminals}</p>
+        </div>
+        <div>
+          <p className="text-sm text-slate-500">Status</p>
+          <StatusBadge status={viewData.status === "active" ? "Active" : "Inactive"} />
+        </div>
+      </div>
+    </div>
+  )}
+</ViewModal>
 
-      <SlideOver
-        open={open}
-        onClose={() => setOpen(false)}
-        icon={PlaneTakeoff}
-        title="Add Airport"
-        subtitle="Register a new airport in the network."
-        onSave={save}
-        saveLabel={saving ? "Saving..." : "Save Airport"}
-      >
-        <Field label="Airport Name" required>
-          <input
-            name="name"
-            value={form.name}
-            onChange={handleChange}
-            placeholder="e.g. Douala International Airport"
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Airport Code" required>
-          <input
-            name="code"
-            value={form.code}
-            onChange={handleChange}
-            placeholder="e.g. DLA"
-            maxLength={3}
-            className={inputClass}
-          />
-        </Field>
-        <Field label="City" required>
-          <input
-            name="city"
-            value={form.city}
-            onChange={handleChange}
-            placeholder="e.g. Douala"
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Country" required>
-          <input
-            name="country"
-            value={form.country}
-            onChange={handleChange}
-            placeholder="e.g. Cameroon"
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Terminals">
-          <input
-            name="terminals"
-            type="number"
-            min="1"
-            value={form.terminals}
-            onChange={handleChange}
-            placeholder="e.g. 2"
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Status">
-          <select
-            name="status"
-            value={form.status}
-            onChange={handleChange}
-            className={inputClass}
-          >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </Field>
-      </SlideOver>
+     <SlideOver
+  open={editOpen}
+  onClose={() => {
+    setEditOpen(false);
+    setEditData(null);
+  }}
+  icon={PlaneTakeoff}
+  title="Edit Airport"
+  subtitle="Update airport information."
+  onSave={update}
+  saveLabel={saving ? "Updating..." : "Update Airport"}
+>
+  {/* Same fields as Add Airport */}
+  <Field label="Airport Name" required>
+    <input
+      name="name"
+      value={form.name}
+      onChange={handleChange}
+      placeholder="e.g. Douala International Airport"
+      className={inputClass}
+    />
+  </Field>
+  <Field label="Airport Code" required>
+    <input
+      name="code"
+      value={form.code}
+      onChange={handleChange}
+      placeholder="e.g. DLA"
+      maxLength={3}
+      className={inputClass}
+    />
+  </Field>
+  <Field label="City" required>
+    <input
+      name="city"
+      value={form.city}
+      onChange={handleChange}
+      placeholder="e.g. Douala"
+      className={inputClass}
+    />
+  </Field>
+  <Field label="Country" required>
+    <input
+      name="country"
+      value={form.country}
+      onChange={handleChange}
+      placeholder="e.g. Cameroon"
+      className={inputClass}
+    />
+  </Field>
+  <Field label="Terminals">
+    <input
+      name="terminals"
+      type="number"
+      min="1"
+      value={form.terminals}
+      onChange={handleChange}
+      placeholder="e.g. 2"
+      className={inputClass}
+    />
+  </Field>
+  <Field label="Status">
+    <select
+      name="status"
+      value={form.status}
+      onChange={handleChange}
+      className={inputClass}
+    >
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+    </select>
+  </Field>
+</SlideOver>
     </div>
   );
 }

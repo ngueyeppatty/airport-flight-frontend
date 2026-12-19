@@ -15,6 +15,10 @@ import Flights from "./pages/Flights";
 import AddFlight from "./pages/AddFlight";
 import Airlines from "./pages/Airlines";
 import Aircraft from "./pages/Aircraft";
+import Reports from "./pages/Reports";
+import ActivityLogs from "./pages/ActivityLogs";
+import Settings from "./pages/Settings";
+import AirportAdminDashboard from "./pages/AirportAdminDashboard";
 
 export default function App() {
   return (
@@ -32,12 +36,19 @@ export default function App() {
         <Route path="/flights/new" element={<AddFlight />} />
         <Route path="/airlines" element={<Airlines />} />
         <Route path="/aircraft" element={<Aircraft />} />
-
+         <Route path="/reports" element={<Reports />} />
+          <Route path="/activity-logs" element={<ActivityLogs />} />
+           <Route path="/settings" element={<Settings />} />
+        <Route path="/dashboard" element={
+    user?.role === "airport_admin" ? (
+      <AirportAdminDashboard />
+    ) : (
+      <Dashboard />
+    )
+  }
+/>
         {/* Pages without content yet */}
-        <Route path="/reports" element={<ComingSoon icon={BarChart3} title="Reports" />} />
-        <Route path="/notifications" element={<ComingSoon icon={Bell} title="Notifications" />} />
-        <Route path="/activity-logs" element={<ComingSoon icon={History} title="Activity Logs" />} />
-        <Route path="/settings" element={<ComingSoon icon={SettingsIcon} title="Settings" />} />
+        
       </Route>
 
       {/* Anything else goes to the dashboard (which sends you to login if needed) */}

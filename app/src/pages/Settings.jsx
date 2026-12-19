@@ -15,9 +15,14 @@ import {
 import PageHeader from "../components/PageHeader";
 import Field, { inputClass } from "../components/Field";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
+import { useLanguage } from "../context/LanguageContext";
 
 export default function Settings() {
   const { user } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const { language, changeLanguage } = useLanguage();
+  
   const [activeTab, setActiveTab] = useState("profile");
   const [profile, setProfile] = useState({
     name: user?.name || "",
@@ -35,10 +40,6 @@ export default function Settings() {
     twoFactor: false,
     sessionTimeout: "30",
   });
-  const [appearance, setAppearance] = useState({
-    theme: "light",
-    language: "en",
-  });
 
   const handleChange = (setter) => (e) => {
     const { name, value, type, checked } = e.target;
@@ -50,7 +51,6 @@ export default function Settings() {
 
   const handleSave = () => {
     alert("Settings saved successfully!");
-    // Later: call API to save settings
   };
 
   const tabs = [
@@ -95,7 +95,88 @@ export default function Settings() {
         {/* Content Area */}
         <div className="lg:col-span-3">
           <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-            {/* Profile Tab */}
+            {/* Appearance Tab */}
+            {activeTab === "appearance" && (
+              <div>
+                <h2 className="mb-6 text-xl font-bold text-slate-900">
+                  Appearance Settings
+                </h2>
+                <div className="space-y-6">
+                  <Field label="Theme">
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        onClick={() => theme === "dark" && toggleTheme()}
+                        className={`flex items-center gap-3 rounded-lg border-2 p-4 transition ${
+                          theme === "light"
+                            ? "border-blue-600 bg-blue-50"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <Sun size={24} className="text-amber-500" />
+                        <div className="text-left">
+                          <p className="font-semibold">Light Mode</p>
+                          <p className="text-xs text-slate-500">
+                            Bright and clean
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        onClick={() => theme === "light" && toggleTheme()}
+                        className={`flex items-center gap-3 rounded-lg border-2 p-4 transition ${
+                          theme === "dark"
+                            ? "border-blue-600 bg-blue-50"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <Moon size={24} className="text-slate-700" />
+                        <div className="text-left">
+                          <p className="font-semibold">Dark Mode</p>
+                          <p className="text-xs text-slate-500">
+                            Easy on the eyes
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  </Field>
+                  <Field label="Language">
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        onClick={() => changeLanguage("en")}
+                        className={`flex items-center gap-3 rounded-lg border-2 p-4 transition ${
+                          language === "en"
+                            ? "border-blue-600 bg-blue-50"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <Globe size={24} className="text-blue-600" />
+                        <div className="text-left">
+                          <p className="font-semibold">English</p>
+                          <p className="text-xs text-slate-500">
+                            United States
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        onClick={() => changeLanguage("fr")}
+                        className={`flex items-center gap-3 rounded-lg border-2 p-4 transition ${
+                          language === "fr"
+                            ? "border-blue-600 bg-blue-50"
+                            : "border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <Globe size={24} className="text-blue-600" />
+                        <div className="text-left">
+                          <p className="font-semibold">Français</p>
+                          <p className="text-xs text-slate-500">France</p>
+                        </div>
+                      </button>
+                    </div>
+                  </Field>
+                </div>
+              </div>
+            )}
+
+            {/* Other tabs remain the same... */}
             {activeTab === "profile" && (
               <div>
                 <h2 className="mb-6 text-xl font-bold text-slate-900">
@@ -156,86 +237,41 @@ export default function Settings() {
               </div>
             )}
 
-            {/* Notifications Tab */}
             {activeTab === "notifications" && (
               <div>
                 <h2 className="mb-6 text-xl font-bold text-slate-900">
                   Notification Preferences
                 </h2>
                 <div className="space-y-4">
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">
-                        Email Notifications
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        Receive notifications via email
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      name="email"
-                      checked={notifications.email}
-                      onChange={handleChange(setNotifications)}
-                      className="h-5 w-5 rounded border-slate-300 text-blue-600"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">
-                        Push Notifications
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        Receive push notifications in browser
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      name="push"
-                      checked={notifications.push}
-                      onChange={handleChange(setNotifications)}
-                      className="h-5 w-5 rounded border-slate-300 text-blue-600"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">
-                        Flight Updates
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        Get notified about flight status changes
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      name="flightUpdates"
-                      checked={notifications.flightUpdates}
-                      onChange={handleChange(setNotifications)}
-                      className="h-5 w-5 rounded border-slate-300 text-blue-600"
-                    />
-                  </label>
-                  <label className="flex items-center justify-between rounded-lg border border-slate-200 p-4">
-                    <div>
-                      <p className="font-semibold text-slate-900">
-                        System Alerts
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        Receive system maintenance and update alerts
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      name="systemAlerts"
-                      checked={notifications.systemAlerts}
-                      onChange={handleChange(setNotifications)}
-                      className="h-5 w-5 rounded border-slate-300 text-blue-600"
-                    />
-                  </label>
+                  {[
+                    { name: "email", label: "Email Notifications", desc: "Receive notifications via email" },
+                    { name: "push", label: "Push Notifications", desc: "Receive push notifications in browser" },
+                    { name: "flightUpdates", label: "Flight Updates", desc: "Get notified about flight status changes" },
+                    { name: "systemAlerts", label: "System Alerts", desc: "Receive system maintenance and update alerts" },
+                  ].map((item) => (
+                    <label
+                      key={item.name}
+                      className="flex items-center justify-between rounded-lg border border-slate-200 p-4"
+                    >
+                      <div>
+                        <p className="font-semibold text-slate-900">
+                          {item.label}
+                        </p>
+                        <p className="text-sm text-slate-500">{item.desc}</p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        name={item.name}
+                        checked={notifications[item.name]}
+                        onChange={handleChange(setNotifications)}
+                        className="h-5 w-5 rounded border-slate-300 text-blue-600"
+                      />
+                    </label>
+                  ))}
                 </div>
               </div>
             )}
 
-            {/* Security Tab */}
             {activeTab === "security" && (
               <div>
                 <h2 className="mb-6 text-xl font-bold text-slate-900">
@@ -297,69 +333,6 @@ export default function Settings() {
                       </button>
                     </div>
                   </div>
-                </div>
-              </div>
-            )}
-
-            {/* Appearance Tab */}
-            {activeTab === "appearance" && (
-              <div>
-                <h2 className="mb-6 text-xl font-bold text-slate-900">
-                  Appearance Settings
-                </h2>
-                <div className="space-y-5">
-                  <Field label="Theme">
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
-                        onClick={() =>
-                          setAppearance({ ...appearance, theme: "light" })
-                        }
-                        className={`flex items-center gap-3 rounded-lg border-2 p-4 ${
-                          appearance.theme === "light"
-                            ? "border-blue-600 bg-blue-50"
-                            : "border-slate-200"
-                        }`}
-                      >
-                        <Sun size={24} className="text-amber-500" />
-                        <div className="text-left">
-                          <p className="font-semibold">Light Mode</p>
-                          <p className="text-xs text-slate-500">
-                            Bright and clean
-                          </p>
-                        </div>
-                      </button>
-                      <button
-                        onClick={() =>
-                          setAppearance({ ...appearance, theme: "dark" })
-                        }
-                        className={`flex items-center gap-3 rounded-lg border-2 p-4 ${
-                          appearance.theme === "dark"
-                            ? "border-blue-600 bg-blue-50"
-                            : "border-slate-200"
-                        }`}
-                      >
-                        <Moon size={24} className="text-slate-700" />
-                        <div className="text-left">
-                          <p className="font-semibold">Dark Mode</p>
-                          <p className="text-xs text-slate-500">
-                            Easy on the eyes
-                          </p>
-                        </div>
-                      </button>
-                    </div>
-                  </Field>
-                  <Field label="Language">
-                    <select
-                      name="language"
-                      value={appearance.language}
-                      onChange={handleChange(setAppearance)}
-                      className={inputClass}
-                    >
-                      <option value="en">English</option>
-                      <option value="fr">Français</option>
-                      <option value="es">Español</option>
-                    </select>
-                  </Field>
                 </div>
               </div>
             )}

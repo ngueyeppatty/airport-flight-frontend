@@ -12,12 +12,20 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
-    e.preventDefault(); // stop the page from refreshing
-    const result = login(email, password);
-    if (result.ok) navigate("/dashboard");
-    else setError(result.message);
-  };
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
+  
+  const result = await login(email, password);
+  console.log("Login result:", result);  // <-- ADD THIS
+  
+  if (result.ok) {
+    console.log("Navigating to dashboard...");  // <-- ADD THIS
+    navigate("/dashboard");
+  } else {
+    setError(result.message);
+  }
+};
 
   return (
     <AuthLayout>

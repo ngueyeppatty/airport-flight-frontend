@@ -129,16 +129,16 @@ export default function AddFlight() {
               className={inputClass}
             />
           </Field>
-          <Field label="Airline" required>
-            <input
-              required
-              name="airline"
-              value={form.airline}
-              onChange={handleChange}
-              placeholder="e.g. SkyVista Air"
-              className={inputClass}
-            />
-          </Field>
+         <Field label="Airline" required>
+  <select required name="airline" value={form.airline} onChange={handleChange} className={inputClass}>
+    <option value="">Select Airline</option>
+    {airlines.map((a) => (
+      <option key={a._id} value={a.name}>
+        {a.name} ({a.code})
+      </option>
+    ))}
+  </select>
+</Field>
           <Field label="Aircraft" required>
             <select
               required

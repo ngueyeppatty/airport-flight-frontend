@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import {
   History,
   Search,
@@ -14,90 +14,16 @@ import {
   LogIn,
 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
-import StatusBadge from "../components/StatusBadge";
 import { inputClass } from "../components/Field";
-
-// Mock activity logs (later replace with API calls)
-const initialLogs = [
-  {
-    id: 1,
-    user: "Super Admin",
-    action: "Created",
-    resource: "Flight",
-    details: "Flight SV101 from DLA to NSI",
-    timestamp: "2026-12-19 10:30:00",
-    type: "create",
-  },
-  {
-    id: 2,
-    user: "Admin User",
-    action: "Updated",
-    resource: "Airport",
-    details: "Changed status of Douala Airport to Active",
-    timestamp: "2026-12-19 10:15:00",
-    type: "update",
-  },
-  {
-    id: 3,
-    user: "John Doe",
-    action: "Logged in",
-    resource: "System",
-    details: "User logged in from IP 192.168.1.100",
-    timestamp: "2026-12-19 09:45:00",
-    type: "login",
-  },
-  {
-    id: 4,
-    user: "Super Admin",
-    action: "Deleted",
-    resource: "Aircraft",
-    details: "Removed aircraft TJ-XYZ from system",
-    timestamp: "2026-12-19 09:30:00",
-    type: "delete",
-  },
-  {
-    id: 5,
-    user: "Admin User",
-    action: "Created",
-    resource: "Airline",
-    details: "Added new airline: SkyBridge Airways",
-    timestamp: "2026-12-19 09:00:00",
-    type: "create",
-  },
-  {
-    id: 6,
-    user: "Jane Smith",
-    action: "Updated",
-    resource: "Flight",
-    details: "Changed status of AF203 to Delayed",
-    timestamp: "2026-12-19 08:45:00",
-    type: "update",
-  },
-  {
-    id: 7,
-    user: "Super Admin",
-    action: "Logged in",
-    resource: "System",
-    details: "User logged in from IP 192.168.1.50",
-    timestamp: "2026-12-19 08:30:00",
-    type: "login",
-  },
-  {
-    id: 8,
-    user: "Admin User",
-    action: "Created",
-    resource: "Route",
-    details: "Added new route: DLA to CDG",
-    timestamp: "2026-12-19 08:00:00",
-    type: "create",
-  },
-];
+import api from "../api";
 
 const actionIcons = {
   create: Plus,
   update: Edit,
   delete: Trash2,
   login: LogIn,
+  logout: LogIn,
+  status_change: Edit,
 };
 
 const actionColors = {
@@ -105,34 +31,74 @@ const actionColors = {
   update: "bg-blue-50 text-blue-600",
   delete: "bg-red-50 text-red-600",
   login: "bg-purple-50 text-purple-600",
+  logout: "bg-gray-50 text-gray-600",
+  status_change: "bg-orange-50 text-orange-600",
 };
 
 export default function ActivityLogs() {
-  const [logs, setLogs] = useState(initialLogs);
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [actionFilter, setActionFilter] = useState("All");
-  const [userFilter, setUserFilter] = useState("All");
+  const [resourceFilter, setResourceFilter] = useState("All");
+  const [stats, setStats] = useState(null);
 
-  const users = [...new Set(logs.map((log) => log.user))];
+  useEffect(() => {
+    fetchLogs();
+    fetchStats();
+  }, [actionFilter, resourceFilter]);
+
+  const fetchLogs = async () => {
+    setLoading(true);
+    try {
+      const params = { limit: 50 };
+      if (actionFilter !== "All") params.action = actionFilter.toLowerCase();
+      if (resourceFilter !== "All") params.resource = resourceFilter.toLowerCase();
+
+      const res = await api.get("/activity-logs", { params });
+      setLogs(res.data.data);
+    } catch (error) {
+      console.error("Failed to fetch activity logs:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const res = await api.get("/activity-logs/stats");
+      setStats(res.data);
+    } catch (error) {
+      console.error("Failed to fetch stats:", error);
+    }
+  };
 
   const filtered = useMemo(
     () =>
       logs.filter((log) => {
-        const text = `${log.user} ${log.action} ${log.resource} ${log.details}`.toLowerCase();
-        return (
-          text.includes(search.toLowerCase()) &&
-          (actionFilter === "All" || log.action === actionFilter) &&
-          (userFilter === "All" || log.user === userFilter)
-        );
+        const text = `${log.user?.name} ${log.action} ${log.resource} ${log.details}`.toLowerCase();
+        return text.includes(search.toLowerCase());
       }),
-    [logs, search, actionFilter, userFilter]
+    [logs, search]
   );
 
   const reset = () => {
     setSearch("");
     setActionFilter("All");
-    setUserFilter("All");
+    setResourceFilter("All");
   };
+
+  const formatTime = (date) => {
+    return new Date(date).toLocaleString();
+  };
+
+  if (loading) {
+    return (
+      <div className="p-8 text-center">
+        <div className="animate-pulse">Loading activity logs...</div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -142,13 +108,40 @@ export default function ActivityLogs() {
         subtitle="Track all activities and changes made in the system."
       />
 
+      {/* Stats */}
+      {stats && (
+        <div className="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">Activities Today</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {stats.totalToday}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">Creations</p>
+            <p className="mt-1 text-2xl font-bold text-green-600">
+              {stats.byAction.create || 0}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">Updates</p>
+            <p className="mt-1 text-2xl font-bold text-blue-600">
+              {stats.byAction.update || 0}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <p className="text-sm text-slate-500">Deletions</p>
+            <p className="mt-1 text-2xl font-bold text-red-600">
+              {stats.byAction.delete || 0}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="mb-4 flex flex-wrap gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
         <div className="relative min-w-[220px] flex-1">
-          <Search
-            size={16}
-            className="absolute left-3 top-3 text-slate-400"
-          />
+          <Search size={16} className="absolute left-3 top-3 text-slate-400" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -162,20 +155,25 @@ export default function ActivityLogs() {
           className={`${inputClass} !w-auto`}
         >
           <option value="All">All Actions</option>
-          <option>Created</option>
-          <option>Updated</option>
-          <option>Deleted</option>
-          <option>Logged in</option>
+          <option value="create">Created</option>
+          <option value="update">Updated</option>
+          <option value="delete">Deleted</option>
+          <option value="login">Logged in</option>
+          <option value="logout">Logged out</option>
+          <option value="status_change">Status Changed</option>
         </select>
         <select
-          value={userFilter}
-          onChange={(e) => setUserFilter(e.target.value)}
+          value={resourceFilter}
+          onChange={(e) => setResourceFilter(e.target.value)}
           className={`${inputClass} !w-auto`}
         >
-          <option value="All">All Users</option>
-          {users.map((u) => (
-            <option key={u}>{u}</option>
-          ))}
+          <option value="All">All Resources</option>
+          <option value="flight">Flights</option>
+          <option value="airport">Airports</option>
+          <option value="aircraft">Aircraft</option>
+          <option value="airline">Airlines</option>
+          <option value="route">Routes</option>
+          <option value="user">Users</option>
         </select>
         <button
           onClick={reset}
@@ -189,16 +187,17 @@ export default function ActivityLogs() {
       <div className="rounded-2xl border border-slate-100 bg-white shadow-sm">
         <div className="border-b border-slate-100 p-4">
           <p className="text-sm text-slate-500">
-            Showing {filtered.length} of {logs.length} activities
+            Showing {filtered.length} activities
           </p>
         </div>
         <div className="divide-y divide-slate-100">
           {filtered.map((log) => {
-            const Icon = actionIcons[log.type] || History;
-            const colorClass = actionColors[log.type] || "bg-slate-50 text-slate-600";
+            const Icon = actionIcons[log.action] || History;
+            const colorClass =
+              actionColors[log.action] || "bg-slate-50 text-slate-600";
             return (
               <div
-                key={log.id}
+                key={log._id}
                 className="flex items-start gap-4 p-4 hover:bg-slate-50"
               >
                 <div
@@ -210,9 +209,9 @@ export default function ActivityLogs() {
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="font-semibold text-slate-900">
-                        {log.user}{" "}
+                        {log.user?.name || "Unknown User"}{" "}
                         <span className="font-normal text-slate-600">
-                          {log.action.toLowerCase()}
+                          {log.action.replace("_", " ")}
                         </span>{" "}
                         {log.resource}
                       </p>
@@ -220,7 +219,9 @@ export default function ActivityLogs() {
                         {log.details}
                       </p>
                     </div>
-                    <p className="text-xs text-slate-400">{log.timestamp}</p>
+                    <p className="text-xs text-slate-400">
+                      {formatTime(log.createdAt)}
+                    </p>
                   </div>
                 </div>
               </div>
