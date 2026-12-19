@@ -114,12 +114,7 @@ export default function Reports() {
           value="8,460"
           color="blue"
         />
-        <StatCard
-          icon={Users}
-          label="Total Passengers"
-          value="675,500"
-          color="green"
-        />
+      
         <StatCard
           icon={DollarSign}
           label="Total Revenue"

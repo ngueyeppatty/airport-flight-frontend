@@ -3,7 +3,7 @@ import { createContext, useContext, useState } from "react";
 const AuthContext = createContext(null);
 
 const SUPER_ADMIN = {
-  email: "superadmin@skyvista.com",
+  email: "admin@skyvista.com",
   password: "Admin123!",
   name: "Super Admin",
   role: "super_admin",

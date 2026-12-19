@@ -20,6 +20,7 @@ import Aircraft from "./pages/Aircraft";
 import Reports from "./pages/Reports";
 import ActivityLogs from "./pages/ActivityLogs";
 import Settings from "./pages/Settings";
+import Notifications from "./pages/Notifications";
 import RoleBasedDashboard from "./components/RoleBasedDashboard";
 import AirportAdminDashboard from "./pages/AirportAdminDashboard";
 
@@ -40,9 +41,10 @@ export default function App() {
         <Route path="/airlines" element={<Airlines />} />
         <Route path="/aircraft" element={<Aircraft />} />
          <Route path="/reports" element={<Reports />} />
+          <Route path="/notifications" element={<Notifications/>} />
           <Route path="/activity-logs" element={<ActivityLogs />} />
            <Route path="/settings" element={<Settings />} />
-         <Route path="/dashboard" element={<RoleBasedDashboard />} />
+         
         {/* Pages without content yet */}
         
       </Route>

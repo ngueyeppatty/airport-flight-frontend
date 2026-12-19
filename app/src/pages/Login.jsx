@@ -75,9 +75,7 @@ export default function Login() {
       <p className="mt-5 text-center text-sm text-slate-400">
         Don't have an account? <Link to="/register" className="font-semibold text-blue-400 hover:text-blue-300">Create one free</Link>
       </p>
-      <p className="mt-4 rounded-lg bg-blue-500/10 px-3 py-2 text-center text-xs text-blue-300">
-        Test login: superadmin@skyvista.com / Admin123!
-      </p>
+     
     </AuthLayout>
   );
 }
